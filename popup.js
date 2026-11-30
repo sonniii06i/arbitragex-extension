@@ -879,7 +879,7 @@ function profitRechnen() {
       const k = (titel, wert, cls, gross) => '<div class="pp-t' + (gross ? " gross" : "") + '"><i>' + titel + "</i><b" + (cls ? ' class="' + cls + '"' : "") + ">" + wert + "</b></div>";
       t.innerHTML =
         k("Gewinn / Stück", sel.gewinn != null ? eur(sel.gewinn) : "EK eintragen", sel.gewinn == null ? "pp-mut" : sel.gewinn >= 0 ? "pp-pos" : "pp-neg", true) +
-        k("ROI · Nettomarge", sel.gewinn != null ? pct(sel.roi) + " · " + pct(sel.marge) : "—", "", true) +
+        k("ROI · Marge", sel.gewinn != null ? pct(sel.roi) + " · " + pct(sel.marge) : "—", "", true) +
         k("Max-EK" + (state.ekNetto ? " netto" : "") + " (" + (state.ziel || 0) + " % ROI)", eur(sel.maxEk)) +
         k("Break-even VK", sel.breakEvenVk != null ? eur(sel.breakEvenVk) : "—") +
         (sel.menge > 1 && sel.gesamt != null ? '<div class="pp-t voll"><i>Gesamt ' + sel.menge + " Stück · Einsatz " + eur(sel.einsatz) +

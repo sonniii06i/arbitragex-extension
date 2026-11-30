@@ -2,6 +2,7 @@
  *
  * Identisch mit ext_profit.gewinn auf dem Server (Test tests/test_ext_profit_2710.py):
  *   gewinn = VK/(1+USt Zielland) − vf·(fix + satz·VK) − EK netto − Prep − Versand (FBM)
+ *   marge  = gewinn / VK brutto (Betreiber 30.11.2026: Netto-Gewinn auf den Brutto-Verkaufspreis)
  * vf = 1, weil die USt auf Amazon-Gebuehren als Vorsteuer zurueckkommt (Betreiber 27.10.:
  * „eig wie SellerAmp“); o.vorsteuer === false rechnet sie als Kosten.
  * Gebuehrenmodell je Markt kommt von GET /api/ext/profit (Fees-API wie die Abrechnung:
@@ -101,7 +102,7 @@
       out.ekNetto = ekNet;
       out.gewinn = vorEk - ekNet;
       out.roi = basis > 0 ? out.gewinn / basis * 100 : null;
-      out.marge = vkNetto > 0 ? out.gewinn / vkNetto * 100 : null;
+      out.marge = vk > 0 ? out.gewinn / vk * 100 : null;      // 1.9.47: Netto-Gewinn auf den Brutto-VK (vorher / VK netto)
       out.breakEvenVk = nenner > 0 ? (vf * mod.fix + ekNet + prep + versand) / nenner : null;
       const n = Math.max(1, Math.floor(o.menge || 1));
       out.menge = n;

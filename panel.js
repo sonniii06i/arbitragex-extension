@@ -1583,7 +1583,7 @@
         erg.className = "erg" + (e.gewinn == null ? "" : e.gewinn >= 0 ? " erg-pos" : " erg-neg");
         erg.innerHTML = gebHinweis +
         '<div class="k gross erg-haupt"><i>Gewinn / Stück</i><b class="' + (e.gewinn == null ? "" : e.gewinn >= 0 ? "pos" : "neg") + '">' + eur(e.gewinn) + "</b></div>" +
-        '<div class="k gross"><i>ROI · Nettomarge</i><b>' + pct(e.roi) + " · " + pct(e.marge) + "</b></div>" +
+        '<div class="k gross"><i>ROI · Marge</i><b>' + pct(e.roi) + " · " + pct(e.marge) + "</b></div>" +
         '<div class="k"><i>Max-EK' + (S.ekNetto ? " netto" : "") + ' (' + S.ziel + ' % ROI)</i><b>' + eur(e.maxEk) + "</b></div>" +
         '<div class="k"><i>Break-even VK</i><b>' + eur(e.breakEvenVk) + "</b></div>" +
         (e.menge > 1 ? '<div class="k voll erg-gesamt"><i>Gesamt ' + e.menge + " Stück · Einsatz " + eur(e.einsatz) + '</i><b class="' +
