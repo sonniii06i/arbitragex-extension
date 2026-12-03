@@ -16,6 +16,18 @@
 const BASE = "https://arbitragex.de";
 const MPS = ["de", "fr", "it", "es"];
 const FLAG = { de: "🇩🇪", fr: "🇫🇷", it: "🇮🇹", es: "🇪🇸" };
+const SVG_GEAR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const SVG_LOCK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const SVG_BOX = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>';
+function httpFehler(r) {
+  if (r && r.data && r.data.error) return r.data.error;
+  const st = r ? r.status : 0;
+  if (st === 401) return "Bitte zuerst bei Arbitragex anmelden.";
+  if (st === 403) return "Für diese Funktion ist ein aktives Arbitragex-Abo nötig.";
+  if (st === 429) return "Kurz warten – Amazon-Abruflimit erreicht.";
+  if (!st) return "Keine Verbindung zu Arbitragex – bitte Internet prüfen.";
+  return "Abruf fehlgeschlagen (Status " + st + ") – bitte erneut versuchen.";
+}
 
 const state = { tabId: null, page: null, data: null, prices: {}, markup: 30, saving: false };
 
@@ -266,14 +278,13 @@ function render() {
     '<div class="axx-result" id="axx-result"></div>' +
 
     '<div class="axx-prod">' +
-      (d.image ? '<img src="' + esc(d.image) + '" alt="">' : '<div class="axx-noimg">📦</div>') +
+      (d.image ? '<img src="' + esc(d.image) + '" alt="">' : '<div class="axx-noimg">' + SVG_BOX + '</div>') +
       '<div class="axx-pinfo"><div class="axx-title">' + esc(d.title || d.asin) + "</div>" +
       '<div class="axx-codes">' + '<button class="axx-code" data-copy="' + esc(d.asin) + '">' + esc(d.asin) + "</button>" +
         (eanKopf ? '<button class="axx-code ean" data-copy="' + esc(eanKopf) + '">' + esc(eanKopf) + "</button>" : "") + "</div>" +
       '<div class="axx-meta">' + (d.brand ? esc(d.brand) + ", " : "") + sold + "</div></div>" +
-      // Knöpfe wie im Panel oben rechts; die Kopfzeile des Popups entfällt bei Produktansicht (Platz)
-      '<div class="axx-kbtn"><button id="axx-zahnrad2" type="button" title="Extension-Einstellungen">⚙</button>' +
-      '<a href="' + BASE + '/" target="_blank" rel="noopener" title="Arbitragex öffnen">↗</a></div></div>' +
+      '<div class="axx-kbtn"><button id="axx-zahnrad2" type="button" title="Extension-Einstellungen" aria-label="Extension-Einstellungen">' + SVG_GEAR + '</button>' +
+      '<a href="' + BASE + '/" target="_blank" rel="noopener" title="Arbitragex öffnen" aria-label="Arbitragex öffnen">↗</a></div></div>' +
     // Quick-Links wie im Panel: Preisvergleich mit der EAN (ohne EAN mit der ASIN)
     '<nav class="axx-links">' +
       '<a href="https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q=' + encodeURIComponent(eanKopf || d.asin) + '" target="_blank" rel="noopener">idealo</a>' +
@@ -369,7 +380,7 @@ async function loadSkus() {
   sel.addEventListener("change", sync);
   const r = await api("/api/ext/skus?asin=" + encodeURIComponent(state.data.asin));
   const d = (r && r.ok && r.data) ? r.data : { skus: [], neu_zustaende: [],
-    warnung: "SKU-Liste nicht abrufbar (" + ((r && r.data && r.data.error) || ("HTTP " + (r ? r.status : 0))) + ")" };
+    warnung: "SKU-Liste nicht abrufbar: " + httpFehler(r) };
   const zust = (d.neu_zustaende && d.neu_zustaende.length) ? d.neu_zustaende : [{ value: "new_new", label: "Neu" }];
   cond.innerHTML = zust.map((z) => '<option value="' + esc(z.value) + '">' + esc(z.label) + "</option>").join("");
   // Zustand/Versandart einer SKU unbekannt -> nichts vorwählen, sonst entstünde
@@ -469,7 +480,7 @@ async function saveInner() {
 
   if (!r.ok) {
     btn.disabled = false; btn.textContent = "Einkauf registrieren";
-    res.innerHTML = '<div class="axx-err">' + esc((r.data && r.data.error) || ("HTTP " + r.status)) + "</div>";
+    res.innerHTML = '<div class="axx-err">' + esc(httpFehler(r)) + "</div>";
     showResult();
     return;
   }
@@ -571,8 +582,7 @@ async function profitStart() {
   const r = await state.profitLaden;
   if (!r || !r.ok || !r.data || r.data.error) {
     // Fehler sichtbar melden, nie als „kein Gewinn“ ausgeben
-    box.innerHTML = '<div class="axx-err">Profit nicht verfügbar: ' +
-      esc((r && r.data && r.data.error) || ("HTTP " + (r ? r.status : 0))) + "</div>";
+    box.innerHTML = '<div class="axx-err">Profit nicht verfügbar: ' + esc(httpFehler(r)) + "</div>";
     return;
   }
   const d = r.data;
@@ -670,7 +680,7 @@ function renderProfit() {
     if (m.fehler) return '<tr class="aus"><td>' + lab + '</td><td colspan="5" class="pp-warn">Fehler: ' + esc(m.fehler) + "</td></tr>";
     if (!m.vorhanden) return '<tr class="aus"><td>' + lab + '</td><td colspan="5" class="pp-mut">nicht gelistet</td></tr>';
     const frei = m.frei === true ? '<span class="pp-ok" title="Du darfst verkaufen">✓</span>'
-      : m.frei === false ? '<span class="pp-warn" title="Freischaltung nötig: ' + esc(m.frei_detail || "") + '">🔒</span>'
+      : m.frei === false ? '<span class="pp-warn" title="Freischaltung nötig: ' + esc(m.frei_detail || "") + '">' + SVG_LOCK + '</span>'
       : '<span class="pp-mut" title="Freigabe unbekannt">?</span>';
     const tarif = (m.modell_efn || state.tarif[mk]) && state.kanal !== "fbm"
       ? '<button class="pp-chip" data-tarif="' + mk + '" title="Tarif umschalten">' + (state.tarif[mk] ? "EFN" : "Pan-EU") + "</button>" : "";
@@ -961,7 +971,7 @@ function einstellungBlock() {
 }
 
 /* --- Automat: Freischaltungen beantragen + Auszahlungen anfordern mit der eigenen Seller-Central-Sitzung.
-   Eingeschaltet wird NUR im ArbitrageX-Konto (Reiter Freischaltung bzw. Dashboard → Auszahlungen; Betreiber 11.11.2026).
+   Eingeschaltet wird NUR im Arbitragex-Konto (Reiter Freischaltung bzw. Dashboard → Auszahlungen; Betreiber 11.11.2026).
    Hier: Stand, einmalig „Zugriff auf Seller Central erlauben“ (Chrome-Berechtigung braucht einen Klick) und
    „Jetzt ausführen“. Läuft sonst alle 2 h im Service-Worker (automat.js). Passwörter tippt die Extension nie. */
 function automatBlock() {
@@ -1070,7 +1080,7 @@ function einstellungWire() {
     const v = num(pr.value);
     if (v == null || v < 0) return;
     const r = await api("/api/ext/einstellungen", "POST", { prep: v });
-    pr.style.outline = r && r.ok ? "2px solid #46d39a" : "2px solid #ff8073";
+    pr.style.outline = r && r.ok ? "2px solid var(--pos)" : "2px solid var(--neg)";
     if (r && r.ok) { state.prep = v; if (state.profit) state.profit.prep = v; profitRechnen(); }
   });
   [["axx-einst-fbm-de", "fbm_versand_de", "de"], ["axx-einst-fbm-eu", "fbm_versand_eu", "eu"]].forEach(([id, key, zone]) => {
@@ -1080,7 +1090,7 @@ function einstellungWire() {
       const v = num(el.value);
       if (v == null || v < 0 || v > 500) return;
       const r = await api("/api/ext/einstellungen", "POST", { [key]: v });
-      el.style.outline = r && r.ok ? "2px solid #46d39a" : "2px solid #ff8073";
+      el.style.outline = r && r.ok ? "2px solid var(--pos)" : "2px solid var(--neg)";
       if (r && r.ok) {
         if (zone === "de") state.versandDe = v; else state.versandEu = v;
         if (state.profit) state.profit[key] = v;
@@ -1146,13 +1156,13 @@ async function eanSuche(ean, info) {
   const r = await api("/api/ext/ean-suche?ean=" + encodeURIComponent(ean));
   if (!box) return;
   if (!r.ok || !r.data || r.data.error) {
-    box.innerHTML = '<div class="axx-err">EAN-Suche fehlgeschlagen: ' + esc((r.data && r.data.error) || ("HTTP " + r.status)) + "</div>";
+    box.innerHTML = '<div class="axx-err">EAN-Suche fehlgeschlagen: ' + esc(httpFehler(r)) + "</div>";
     return;
   }
   const t = r.data.treffer || [];
   if (!t.length) { box.innerHTML = '<div class="axx-err">Kein Amazon-Listing zu EAN ' + esc(ean) + " gefunden.</div>"; return; }
   box.innerHTML = '<div class="axx-treffer">' + t.map((x, i) =>
-    '<button class="axx-tr" data-i="' + i + '">' + (x.bild ? '<img src="' + esc(x.bild) + '" alt="">' : '<span class="axx-noimg">📦</span>') +
+    '<button class="axx-tr" data-i="' + i + '">' + (x.bild ? '<img src="' + esc(x.bild) + '" alt="">' : '<span class="axx-noimg">' + SVG_BOX + '</span>') +
     "<span><b>" + esc(x.titel || x.asin) + "</b><small>" + esc(x.asin) + (x.marke ? " · " + esc(x.marke) : "") +
     (x.bsr ? " · BSR #" + Number(x.bsr).toLocaleString("de-DE") : "") + "</small></span></button>").join("") + "</div>";
   box.querySelectorAll(".axx-tr").forEach((b) => b.addEventListener("click", () => asinWaehlen(t[+b.getAttribute("data-i")].asin, info)));
@@ -1165,7 +1175,7 @@ async function asinWaehlen(asin, info) {
   state.profitLaden = state.modus === "profit" ? api("/api/ext/profit?asin=" + encodeURIComponent(asin)) : null;
   const r = await api("/api/ext/analyze?asin=" + encodeURIComponent(asin) + "&markup=" + state.markup);
   if (!r.ok || !r.data || r.data.error && !r.data.asin) {
-    return renderMsg("Nicht gefunden", (r.data && r.data.error) || ("HTTP " + r.status));
+    return renderMsg("Nicht gefunden", httpFehler(r));
   }
   state.data = r.data;
   state.page = Object.assign({}, info || {}, { asin, amazon: false });
@@ -1201,7 +1211,7 @@ function einkaufSperren() {
   ov.className = "axx-gesperrt-ov";
   ov.href = BASE + "/billing?src=extension";
   ov.target = "_blank"; ov.rel = "noopener";
-  ov.innerHTML = '<span class="axx-schloss">🔒</span><b>Einkauf registrieren</b>' +
+  ov.innerHTML = '<span class="axx-schloss">' + SVG_LOCK + '</span><b>Einkauf registrieren</b>' +
     "<small>Einkauf erfassen, Amazon-Listing anlegen und Prep-Center ankündigen – mit dem Arbitragex-Abo.</small>" +
     '<span class="axx-btn primary">Abo ansehen</span>';
   huelle.appendChild(ov);

@@ -101,7 +101,7 @@
       if (me.status === 401 || !me.ok) return { step: "login" };
       if (!me.data || !me.data.connected) return { step: "noaccount" };
       const r = await api("/api/ext/analyze?asin=" + encodeURIComponent(asin) + "&markup=" + state.markup);
-      if (!r.ok) return { step: "error", error: (r.data && r.data.error) || ("HTTP " + r.status) };
+      if (!r.ok) return { step: "error", error: (r.data && r.data.error) || (r.status === 401 ? "Bitte zuerst bei Arbitragex anmelden." : r.status === 403 ? "Für diese Funktion wird ein aktives Abo benötigt." : r.status === 0 ? "Keine Verbindung zu Arbitragex." : "Abruf fehlgeschlagen (Status " + r.status + ").") };
       if (r.data && r.data.error) return { step: "error", error: r.data.error };
       // Katalog-EAN merken; wenn die Seite selbst keine hergab, Chip neu bauen.
       if (r.data && katalogEan(r.data.ean)) {
@@ -249,21 +249,22 @@
      (#axx-launch) bleibt im Seiten-DOM — Position, Ziehen und das Ausblenden durch panel.js hängen an ihm. */
   const CHIP_CSS =
     ":host{all:initial;position:fixed;right:22px;bottom:22px;z-index:2147483646;display:block}" +
-    ".chip{all:initial;display:flex;align-items:stretch;background:#0c1a2e;border:1px solid rgba(255,255,255,.12);border-radius:10px;" +
-      "box-shadow:0 14px 32px -10px rgba(12,26,46,.55),0 2px 6px rgba(12,26,46,.24);" +
+    ".chip{all:initial;display:flex;align-items:stretch;background:#161513;border:1px solid rgba(255,255,255,.12);border-radius:10px;" +
+      "box-shadow:0 14px 32px -10px rgba(22,21,19,.55),0 2px 6px rgba(22,21,19,.24);" +
       'font:600 12.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;' +
-      "font-variant-numeric:tabular-nums;color:#f8fafc;overflow:hidden;user-select:none;-webkit-user-select:none}" +
-    ":host(.dragging) .chip{opacity:.92;box-shadow:0 18px 38px -10px rgba(12,26,46,.7)}" +
+      "font-variant-numeric:tabular-nums;color:#f7f4ee;overflow:hidden;user-select:none;-webkit-user-select:none}" +
+    ":host(.dragging) .chip{opacity:.92;box-shadow:0 18px 38px -10px rgba(22,21,19,.7)}" +
     "button{appearance:none;-webkit-appearance:none;border:none;border-radius:0;margin:0;min-width:0;background:transparent;" +
-      "color:#f8fafc;padding:0 11px;height:36px;cursor:copy;font:inherit;letter-spacing:.02em;text-transform:none;white-space:nowrap}" +
-    ".axx-chip-ax{background:linear-gradient(135deg,#818cf8 0%,#6366f1 50%,#4f46e5 100%);color:#fff;font-weight:800;letter-spacing:.04em;padding:0 12px;cursor:pointer}" +
-    ".axx-chip-ax:hover{filter:brightness(1.08)}" +
+      "color:#f7f4ee;padding:0 11px;height:36px;cursor:copy;font:inherit;letter-spacing:.02em;text-transform:none;white-space:nowrap}" +
+    "button:focus-visible,a:focus-visible{outline:2px solid #e6d5b8;outline-offset:-2px}" +
+    ".axx-chip-ax{background:#161513;color:#fff;font-weight:800;letter-spacing:.04em;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}" +
+    ".axx-chip-ax:hover{background:#2c2a26}" +
     ".axx-cp:hover{background:rgba(255,255,255,.09)}" +
-    ".axx-cp.ean{color:#cbd5e1;font-weight:500;padding-left:2px}" +
-    ".axx-cp.copied{background:#047857!important;color:#fff}" +
-    ".axx-grip{display:flex;align-items:center;padding:0 9px;color:#94a3b8;cursor:grab;font-size:13px;border-left:1px solid rgba(255,255,255,.10)}" +
+    ".axx-cp.ean{color:#c7beb0;font-weight:500;padding-left:2px}" +
+    ".axx-cp.copied{background:#146c43!important;color:#fff}" +
+    ".axx-grip{display:flex;align-items:center;padding:0 9px;color:#8c8476;cursor:grab;font-size:13px;border-left:1px solid rgba(255,255,255,.10)}" +
     ".axx-grip:active{cursor:grabbing}" +
-    ".axx-lnk{display:flex;align-items:center;padding:0 11px;color:#cbd5e1;text-decoration:none;font-size:12.5px;font-weight:500;" +
+    ".axx-lnk{display:flex;align-items:center;padding:0 11px;color:#c7beb0;text-decoration:none;font-size:12.5px;font-weight:500;" +
       "border-left:1px solid rgba(255,255,255,.10)}" +
     ".axx-lnk:hover{background:rgba(255,255,255,.09);color:#ffffff}";
   // Elemente des Chips liegen im Shadow-DOM; chip.querySelector fände sie von außen nicht.
