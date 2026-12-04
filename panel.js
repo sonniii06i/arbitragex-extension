@@ -1416,6 +1416,13 @@
     const neu = k.d && k.sku === "__neu__";
     const aktChan = k.chan || (S.kanal === "fbm" ? "FBM" : "FBA");
     const mkTxt = String(S.markup != null ? S.markup : 30).replace(".", ",");
+    const bbDe = Number(((S.d && S.d.maerkte && S.d.maerkte.de) || {}).buybox || 0) || null;
+    const vkDeEin = (S.vk && Number(S.vk.de) > 0) ? Number(S.vk.de) : null;
+    const mkInfoHtml = bbDe
+      ? 'Auto-Listing: <b>Buy Box + ' + esc(mkTxt) + ' %</b>'
+      : (vkDeEin
+        ? 'DE ohne Buy Box → Auto-Listing: <b>Dein VK (' + eur(vkDeEin) + ') + ' + esc(mkTxt) + ' %</b>'
+        : 'DE ohne Buy Box – <b>VK eintragen (+' + esc(mkTxt) + ' %), sonst leer</b>');
     return '<div class="kaufgrid">' +
       '<label>Bestellt bei<input id="url" type="url" placeholder="Link zum Einkauf (Shop/Bestellung)" value="' + esc(S.url || "") + '"></label>' +
       '<label>Bestellnr.<input id="bestellnr" type="text" placeholder="optional" value="' + esc(k.nr || "") + '"></label>' +
@@ -1425,7 +1432,7 @@
             '<option value="FBA"' + (aktChan !== "FBM" ? " selected" : "") + ">FBA (Amazon)</option>" +
             '<option value="FBM"' + (aktChan === "FBM" ? " selected" : "") + ">FBM (Eigenversand)</option>" +
           "</select></label>" : "") +
-        '<div class="mkzeile voll"><span>Auto-Listing: <b>Buy Box + ' + esc(mkTxt) + ' %</b></span><button type="button" class="mkedit" id="mkEditBtn">' + SVG_GEAR + 'Aufschlag</button></div>' +
+        '<div class="mkzeile voll"><span>' + mkInfoHtml + '</span><button type="button" class="mkedit" id="mkEditBtn">' + SVG_GEAR + 'Aufschlag</button></div>' +
         (hinweis ? '<div class="skunote voll">' + esc(hinweis) + "</div>" : "") : "") +
       "</div>";
   }
@@ -1455,11 +1462,16 @@
     const wahl = S.kauf.sku === "__neu__"
       ? { new_sku: true, condition: S.kauf.cond || "new_new", list_channel: listCh, announce: listCh !== "FBM" }
       : (S.kauf.sku ? { sku: S.kauf.sku } : {});
-    // 1.9.46: Ein einziges VK-Feld (Rechner-VK bleibt Kalkulation); Auto-Listing nutzt immer Buy Box + Aufschlag (%) aus Einstellungen.
+    // 2.0.1: Ein einziges VK-Feld. Bei vorhandener Buy Box DE bleibt Rechner-VK reine Kalkulation (Preisschutz).
+    // Nur wenn DE keine Buy Box hat, gilt der eigene VK-Input + Aufschlag (%) beim Listen.
+    const bbDe = Number(((S.d && S.d.maerkte && S.d.maerkte.de) || {}).buybox || 0) || null;
+    const eigenVkDe = (!bbDe && S.vk && Number(S.vk.de) > 0) ? Number(S.vk.de) : null;
+    const vkPart = eigenVkDe
+      ? { sell_price: eigenVkDe, sell_price_manual: true, markup: S.markup != null ? S.markup : 30 }
+      : { sell_price: null, sell_price_manual: false, markup: S.markup != null ? S.markup : 30 };
     const r = await api("/api/purchases", "POST", Object.assign({
       asin: S.asin, title: k.titel, image: k.bild, source: shop, source_url: url, cost: S.ek, quantity: S.menge || 1,
-      sell_price: null, sell_price_manual: false, markup: S.markup != null ? S.markup : 30,
-      order_number: (S.kauf.nr || "").trim(), cost_gross: S.ekNetto ? 0 : 1 }, wahl));
+      order_number: (S.kauf.nr || "").trim(), cost_gross: S.ekNetto ? 0 : 1 }, vkPart, wahl));
     S.kauf.sendet = false;
     if (!r.ok) {
       btn.disabled = false; btn.textContent = "Einkauf registrieren";
