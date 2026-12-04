@@ -48,22 +48,22 @@
     --chrome2: #1c1a17;
     --ink: #f4efe6;
     --muted: #c4bcb0;
-    --line: #2e2a25;
-    --border: #6b6459;
-    --border-h: #8c8476;
+    --line: #2d2924;
+    --border: #3f3a32;
+    --border-h: #5e574c;
     --brand: #e6d5b8;
     --brand-h: #161513;
     --brand-bg: #26221c;
     --brand-bd: #3d362c;
     --cta: #ede6d8;
     --cta-h: #161513;
-    --pos: #52c48a;
-    --pos-ink: #d9b67e;
-    --pos-bg: #152b20;
-    --pos-bd: #244735;
-    --neg: #f27b74;
-    --neg-bg: #331918;
-    --neg-bd: #542725;
+    --pos: #34d399;
+    --pos-ink: #4ade80;
+    --pos-bg: rgba(52, 211, 153, .08);
+    --pos-bd: rgba(52, 211, 153, .28);
+    --neg: #f87171;
+    --neg-bg: rgba(248, 113, 113, .09);
+    --neg-bd: rgba(248, 113, 113, .28);
     --warn: #e5a94c;
     --warn-bg: #302413;
     --warn-bd: #4f3b1a;
@@ -244,12 +244,18 @@ body.mit-produkt .axx-body { max-height: 556px; padding-top: 12px; }
 .pp-head b { color: var(--ink); }
 .pp-dot { margin: 0 6px; color: var(--border); }
 .pp-g3 { display: grid; grid-template-columns: 1.15fr 1.15fr .65fr; gap: 7px; }
-.pp-g3 label, .pp-opt label, .axx-buygrid label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 600; }
-.pp-g3 input { font: 600 14px inherit; padding: 7px 9px; border-radius: 8px; width: 100%; }
-.pp-opt { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
-.pp-opt label { flex-direction: row; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; }
-.pp-opt input:not([type]) { width: 56px; font: 600 12.5px inherit; padding: 4px 6px; border-radius: 8px; }
-.pp-cb input { margin: 0; }
+.pp-g3 label, .axx-buygrid label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 600; min-width: 0; }
+.pp-g3 input { height: 36px; font: 600 13.5px "IBM Plex Mono", ui-monospace, monospace; padding: 0 9px; border-radius: 9px; width: 100%; }
+.pp-opt { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.pp-opt-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pp-opt-params { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.pp-pbox { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px; border-radius: 9px;
+           background: var(--bg); border: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 600; }
+.pp-pbox:focus-within { border-color: var(--brand); background: var(--surface); }
+.pp-pbox span { white-space: nowrap; }
+.pp-pbox input { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important;
+                 height: 100%; width: 100%; min-width: 0; text-align: right; font: 600 12.5px "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); }
+.pp-pbox i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); flex: 0 0 auto; }
 .pp-seg { display: inline-flex; background: var(--surface2); border-radius: 8px; padding: 2px; gap: 2px; border: 0; }
 .pp-seg button { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 4px 10px; font: 600 11.5px inherit; cursor: pointer; border-radius: 6px; }
 .pp-seg button:hover { color: var(--ink); }
@@ -257,26 +263,40 @@ body.mit-produkt .axx-body { max-height: 556px; padding-top: 12px; }
 .pp-hinweis { font-size: 11.5px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-bd); border-radius: 8px; padding: 6px 9px; margin-top: 7px; line-height: 1.4; }
 .pp-hinweis:empty { display: none; }
 
-/* Ergebnis-Hero: klar hierarchische Status-Karte */
+/* Ergebnis-Hero: ruhige Atelier-Karte mit klarem Gewinn-Fokus & ROI/Marge-Pills */
 .pp-tiles {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px;
-  background: var(--bg); border: 1px solid var(--line); border-left: 4px solid var(--brand);
-  border-radius: 9px; padding: 10px 12px; margin: 8px 0 0;
+  display: flex; flex-direction: column; gap: 9px;
+  background: var(--surface); border: 1px solid var(--line); border-left: 3.5px solid var(--brand);
+  border-radius: 10px; padding: 11px 12px; margin: 8px 0 0;
 }
-.pp-tiles:has(.pp-pos) { background: var(--pos-bg); border-color: var(--pos-bd); border-left: 4px solid var(--pos); }
-.pp-tiles:has(.pp-t.gross:first-child .pp-neg) { background: var(--neg-bg); border-color: var(--neg-bd); border-left: 4px solid var(--neg); }
+.pp-tiles:has(.pp-pos) { background: var(--pos-bg); border-color: var(--pos-bd); border-left-color: var(--pos); }
+.pp-tiles:has(.pp-t.gross .pp-neg) { background: var(--neg-bg); border-color: var(--neg-bd); border-left-color: var(--neg); }
+.pp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.pp-pills { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.pp-pill { display: inline-flex; flex-direction: column; align-items: flex-end; padding: 4px 8px; border-radius: 7px;
+           background: color-mix(in srgb, var(--surface) 75%, transparent); border: 1px solid var(--line); line-height: 1.15; }
+.pp-pill.pos { border-color: var(--pos-bd); }
+.pp-pill.neg { border-color: var(--neg-bd); }
+.pp-pill i { font-style: normal; font-size: 9.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.pp-pill b { font: 700 12px "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); margin-top: 1px; }
+.pp-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.pp-tiles:has(.pp-pos) .pp-sub { border-top-color: var(--pos-bd); }
+.pp-tiles:has(.pp-t.gross .pp-neg) .pp-sub { border-top-color: var(--neg-bd); }
 .pp-t { background: none; border: 0; padding: 0; border-radius: 0; text-align: left; }
-.pp-t i { display: block; font-style: normal; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
-.pp-t b { font-size: 13px; font-weight: 600; color: var(--ink); }
-.pp-t.gross { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.pp-t.gross b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
-.pp-t.gross:first-child b { font-size: 22px; font-weight: 800; letter-spacing: -.025em; line-height: 1.08; }
-.pp-t.gross:first-child b.pp-pos { color: var(--pos-ink); }
-.pp-t.voll { grid-column: 1 / -1; }
-.pp-leer { grid-column: 1 / -1; color: var(--muted); padding: 2px 0; font-size: 12px; line-height: 1.45; }
+.pp-t i { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+.pp-t b { font: 700 13px "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); }
+.pp-t.gross i { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.pp-t.gross b { font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.pp-t.gross b.pp-pos { color: var(--pos-ink); }
+.pp-t.gross b.pp-neg { color: var(--neg); }
+.pp-t.gross b.pp-mut { font-size: 15px; font-weight: 650; color: var(--muted); }
+.pp-t.voll { width: 100%; }
+.pp-t.pp-gesamt { border-top: 1px solid var(--line); padding-top: 7px; display: flex; justify-content: space-between; align-items: baseline; }
+.pp-t.pp-gesamt i { margin: 0; }
+.pp-leer { color: var(--muted); padding: 2px 0; font-size: 12px; line-height: 1.45; }
 
 /* USt-Schalter & EK-Herkunfts-Chip */
-.lz { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.lz { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 18px; line-height: 1; }
 .ektag { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--bg); color: var(--muted);
          border-radius: 5px; padding: 1px 6px; font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
 .ektag.ok { color: var(--pos-ink); background: var(--pos-bg); border-color: var(--pos-bd); }

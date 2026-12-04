@@ -459,7 +459,9 @@ async function saveInner() {
   }
 
   const manSell = num(document.getElementById("axx-b-sell").value);
+  const rechnerVkDe = (!manSell && state.vk && Number(state.vk.de) > 0) ? Number(state.vk.de) : null;
   // Anlegen. Das Backend stößt Listing + Prep im Hintergrund an (AUTO_LIST_PREP).
+  // Ist #axx-b-sell leer, gilt der aktuelle VK DE aus dem Rechner + Aufschlag (%) (auch bei bestehender SKU).
   const r = await api("/api/purchases", "POST", {
     asin: state.data.asin,
     title: state.data.title,
@@ -468,8 +470,9 @@ async function saveInner() {
     source_url: url,
     cost: cost,
     quantity: qty,
-    sell_price: manSell,
+    sell_price: manSell || rechnerVkDe,
     sell_price_manual: !!(manSell && manSell > 0),
+    sell_price_plus_markup: !!(rechnerVkDe && !(manSell && manSell > 0)),
     order_number: (document.getElementById("axx-b-order").value || "").trim(),
     ...skuWahl(),
     // Brutto/Netto so, wie der Profit-Rechner oben gerechnet hat — sonst zeigte das
@@ -719,17 +722,23 @@ function renderProfit() {
         '<label><span class="lz">VK € ' + state.mk.toUpperCase() +
           '<span class="ustg">' + AxxRechner.ustKnoepfe(d, state.mk, state.kanal || "fba", state.tarif[state.mk], state.ustModus) + '</span></span><input id="pp-vk" inputmode="decimal" placeholder="VK eintragen" value="' +
           (vkMk != null ? String(vkMk.toFixed(2)).replace(".", ",") : "") + '"></label>' +
-        '<label>Menge<input id="pp-menge" inputmode="numeric" value="' + mengeWert + '"></label>' +
+        '<label><span class="lz">Menge</span><input id="pp-menge" inputmode="numeric" value="' + mengeWert + '"></label>' +
       "</div>" +
       '<div class="pp-opt">' +
-        '<span class="pp-seg"><button data-kanal="fba" class="' + (state.kanal !== "fbm" ? "an" : "") + '">FBA</button>' +
-          '<button data-kanal="fbm" class="' + (state.kanal === "fbm" ? "an" : "") + '">FBM</button></span>' +
-        (state.kanal === "fbm"
-          ? '<label title="Netto-Versandkosten für ' + (state.mk === "de" ? "Deutschland" : "EU-Ausland") + ' (gilt für dieses Produkt; Standard unter ⚙ oder in Arbitragex)">Versand ' + (state.mk === "de" ? "DE" : "EU") + ' netto €<input id="pp-versand" inputmode="decimal" value="' + String(state.mk === "de" ? state.versandDe : state.versandEu).replace(".", ",") + '"></label>'
-          : '<label>Prep €<input id="axx-pf-prep" inputmode="decimal" value="' + String(state.prep).replace(".", ",") + '"></label>') +
-        '<label>Ziel-ROI<input id="axx-pf-ziel" inputmode="decimal" value="' + state.ziel + '"></label>' +
-        '<label class="pp-cb"><input type="checkbox" id="axx-pf-netto"' + (state.ekNetto ? " checked" : "") + "> EK netto</label>" +
-
+        '<div class="pp-opt-bar">' +
+          '<span class="pp-seg"><button type="button" data-kanal="fba" class="' + (state.kanal !== "fbm" ? "an" : "") + '">FBA</button>' +
+            '<button type="button" data-kanal="fbm" class="' + (state.kanal === "fbm" ? "an" : "") + '">FBM</button></span>' +
+          '<span class="pp-seg" role="group" aria-label="EK-Basis">' +
+            '<button type="button" data-ekbasis="brutto" class="' + (!state.ekNetto ? "an" : "") + '">Brutto</button>' +
+            '<button type="button" data-ekbasis="netto" class="' + (state.ekNetto ? "an" : "") + '">Netto</button></span>' +
+          '<input type="checkbox" id="axx-pf-netto" hidden' + (state.ekNetto ? " checked" : "") + '>' +
+        '</div>' +
+        '<div class="pp-opt-params">' +
+          (state.kanal === "fbm"
+            ? '<label class="pp-pbox" title="Netto-Versandkosten für ' + (state.mk === "de" ? "Deutschland" : "EU-Ausland") + ' (gilt für dieses Produkt; Standard unter ⚙ oder in Arbitragex)"><span>Versand ' + (state.mk === "de" ? "DE" : "EU") + '</span><input id="pp-versand" inputmode="decimal" value="' + String(state.mk === "de" ? state.versandDe : state.versandEu).replace(".", ",") + '"><i>€</i></label>'
+            : '<label class="pp-pbox"><span>Prep</span><input id="axx-pf-prep" inputmode="decimal" value="' + String(state.prep).replace(".", ",") + '"><i>€</i></label>') +
+          '<label class="pp-pbox"><span>Ziel-ROI</span><input id="axx-pf-ziel" inputmode="decimal" value="' + state.ziel + '"><i>%</i></label>' +
+        '</div>' +
       "</div>" +
       '<div class="pp-hinweis" id="pp-hinweis"></div>' +
     "</div>" +
@@ -791,6 +800,12 @@ function renderProfit() {
       }
     });
   }
+  const ppBasisSync = () => {
+    if ($("axx-pf-netto")) $("axx-pf-netto").checked = !!state.ekNetto;
+    box.querySelectorAll("[data-ekbasis]").forEach((b) => {
+      b.classList.toggle("an", (b.getAttribute("data-ekbasis") === "netto") === !!state.ekNetto);
+    });
+  };
   const ekTagUpd = () => {
     const tg = $("axx-ektag");
     if (!tg) return;
@@ -804,14 +819,19 @@ function renderProfit() {
       const s = String(acc.eingabe).replace(".", ",");
       if ($("axx-b-cost")) { $("axx-b-cost").value = s; delete $("axx-b-cost").dataset.manuell; }
       if ($("axx-pf-ek")) $("axx-pf-ek").value = s;
-      if ($("axx-pf-netto")) $("axx-pf-netto").checked = state.ekNetto;
+      ppBasisSync();
       ekMerken(acc.quelle || "account", acc.datum ? Number(acc.datum) * 1000 : Date.now());
       profitRechnen();
       ekTagUpd();
     });
   };
   ekTagUpd();
-  $("axx-pf-netto").addEventListener("change", (e) => { state.ekNetto = e.target.checked; state.ekNettoAuto = false; ekMerken(); ekTagUpd(); profitRechnen(); });
+  $("axx-pf-netto").addEventListener("change", (e) => { state.ekNetto = e.target.checked; state.ekNettoAuto = false; ppBasisSync(); ekMerken(); ekTagUpd(); profitRechnen(); });
+  box.querySelectorAll("[data-ekbasis]").forEach((b) => b.addEventListener("click", () => {
+    state.ekNetto = b.getAttribute("data-ekbasis") === "netto";
+    state.ekNettoAuto = false;
+    ppBasisSync(); ekMerken(); ekTagUpd(); profitRechnen();
+  }));
   if ($("axx-pf-prep")) {
     $("axx-pf-prep").addEventListener("input", (e) => { const v = num(e.target.value); state.prep = v == null ? 0 : v; profitRechnen(); });
     $("axx-pf-prep").addEventListener("change", () => {
@@ -849,7 +869,7 @@ function renderProfit() {
             if (state.ekNettoAuto) {
               state.ekNetto = !!(state.profit && state.profit.ek_netto);
               state.ekNettoAuto = false;
-              if ($("axx-pf-netto")) $("axx-pf-netto").checked = state.ekNetto;
+              ppBasisSync();
               ekTagUpd();
               profitRechnen();
             }
@@ -886,14 +906,23 @@ function profitRechnen() {
       t.innerHTML = '<div class="pp-leer">' + esc(sel ? sel.fehler : "Keine Daten") +
         (sel && /VK/.test(sel.fehler || "") ? " – oben bei „VK“ den Verkaufspreis für " + state.mk.toUpperCase() + " eintragen." : "") + "</div>";
     } else {
-      const k = (titel, wert, cls, gross) => '<div class="pp-t' + (gross ? " gross" : "") + '"><i>' + titel + "</i><b" + (cls ? ' class="' + cls + '"' : "") + ">" + wert + "</b></div>";
+      const gTxt = sel.gewinn != null ? (sel.gewinn > 0 ? "+" : "") + eur(sel.gewinn) : "EK eintragen";
+      const gCls = sel.gewinn == null ? "pp-mut" : sel.gewinn >= 0 ? "pp-pos" : "pp-neg";
+      const pCls = sel.gewinn == null ? "" : sel.gewinn >= 0 ? " pos" : " neg";
       t.innerHTML =
-        k("Gewinn / Stück", sel.gewinn != null ? eur(sel.gewinn) : "EK eintragen", sel.gewinn == null ? "pp-mut" : sel.gewinn >= 0 ? "pp-pos" : "pp-neg", true) +
-        k("ROI · Marge", sel.gewinn != null ? pct(sel.roi) + " · " + pct(sel.marge) : "—", "", true) +
-        k("Max-EK" + (state.ekNetto ? " netto" : "") + " (" + (state.ziel || 0) + " % ROI)", eur(sel.maxEk)) +
-        k("Break-even VK", sel.breakEvenVk != null ? eur(sel.breakEvenVk) : "—") +
-        (sel.menge > 1 && sel.gesamt != null ? '<div class="pp-t voll"><i>Gesamt ' + sel.menge + " Stück · Einsatz " + eur(sel.einsatz) +
-          '</i><b class="' + (sel.gesamt >= 0 ? "pp-pos" : "pp-neg") + '">' + eur(sel.gesamt) + "</b></div>" : "");
+        '<div class="pp-top">' +
+          '<div class="pp-t gross"><i>Gewinn / Stück</i><b class="' + gCls + '">' + gTxt + "</b></div>" +
+          '<div class="pp-pills">' +
+            '<span class="pp-pill' + pCls + '"><i>ROI</i><b>' + (sel.gewinn != null ? pct(sel.roi) : "—") + "</b></span>" +
+            '<span class="pp-pill' + pCls + '"><i>Marge</i><b>' + (sel.gewinn != null ? pct(sel.marge) : "—") + "</b></span>" +
+          "</div>" +
+        "</div>" +
+        '<div class="pp-sub">' +
+          '<div class="pp-t"><i>Max-EK' + (state.ekNetto ? " netto" : "") + " (" + (state.ziel || 0) + " % ROI)</i><b>" + eur(sel.maxEk) + "</b></div>" +
+          '<div class="pp-t"><i>Break-even VK</i><b>' + (sel.breakEvenVk != null ? eur(sel.breakEvenVk) : "—") + "</b></div>" +
+        "</div>" +
+        (sel.menge > 1 && sel.gesamt != null ? '<div class="pp-t voll pp-gesamt"><i>Gesamt ' + sel.menge + " Stück · Einsatz " + eur(sel.einsatz) +
+          '</i><b class="' + (sel.gesamt >= 0 ? "pp-pos" : "pp-neg") + '">' + (sel.gesamt > 0 ? "+" : "") + eur(sel.gesamt) + "</b></div>" : "");
     }
   }
   // Hinweise: Ausland-EK, unplausibler Shop-Preis (z. B. Ratenpreis oder andere Variante)

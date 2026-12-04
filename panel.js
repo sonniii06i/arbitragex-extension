@@ -684,14 +684,23 @@
           // USt-Umschalter sitzt im Feldtitel (eigene Zeile kostete den Platz für „Einkauf registrieren“)
           '<span class="ustg">' + AxxRechner.ustKnoepfe(S.d, mk, S.kanal, S.tarif[mk], S.ustModus) + '</span></span><input id="vk" inputmode="decimal" value="' +
           (S.vk[mk] != null ? String(S.vk[mk].toFixed(2)).replace(".", ",") : "") + '"></label>' +
-        '<label>Menge<input id="menge" inputmode="numeric" value="' + S.menge + '"></label>' +
+        '<label><span class="lz">Menge</span><input id="menge" inputmode="numeric" value="' + S.menge + '"></label>' +
       "</div>" +
-      '<div class="opt">' + kanalBtn + tarif +
-        (S.kanal === "fbm" ? '<label title="Netto-Versandkosten für ' + (mk === "de" ? "Deutschland" : "EU-Ausland") + ' (gilt für dieses Produkt; Standard unter ⚙ oder in Arbitragex)">Versand ' + (mk === "de" ? "DE" : "EU") + ' netto €<input id="versand" inputmode="decimal" value="' + String(fbmVersand(mk)).replace(".", ",") + '"></label>'
-                           : '<label>Prep €<input id="prep" inputmode="decimal" value="' + String(S.prep).replace(".", ",") + '"></label>') +
-        '<label>Ziel-ROI<input id="ziel" inputmode="decimal" value="' + S.ziel + '"></label>' +
-        '<label><input type="checkbox" id="netto"' + (S.ekNetto ? " checked" : "") + "> EK netto</label>" +
-
+      '<div class="opt">' +
+        '<div class="opt-bar">' +
+          '<div class="opt-l">' + kanalBtn + tarif + '</div>' +
+          '<div class="seg" role="group" aria-label="EK-Basis">' +
+            '<button type="button" data-ekbasis="brutto" class="' + (!S.ekNetto ? "an" : "") + '">Brutto</button>' +
+            '<button type="button" data-ekbasis="netto" class="' + (S.ekNetto ? "an" : "") + '">Netto</button>' +
+          '</div>' +
+          '<input type="checkbox" id="netto" hidden' + (S.ekNetto ? " checked" : "") + '>' +
+        '</div>' +
+        '<div class="opt-params">' +
+          (S.kanal === "fbm"
+            ? '<label class="pbox" title="Netto-Versandkosten für ' + (mk === "de" ? "Deutschland" : "EU-Ausland") + ' (gilt für dieses Produkt; Standard unter ⚙ oder in Arbitragex)"><span>Versand ' + (mk === "de" ? "DE" : "EU") + '</span><input id="versand" inputmode="decimal" value="' + String(fbmVersand(mk)).replace(".", ",") + '"><i>€</i></label>'
+            : '<label class="pbox"><span>Prep</span><input id="prep" inputmode="decimal" value="' + String(S.prep).replace(".", ",") + '"><i>€</i></label>') +
+          '<label class="pbox"><span>Ziel-ROI</span><input id="ziel" inputmode="decimal" value="' + S.ziel + '"><i>%</i></label>' +
+        '</div>' +
       "</div>" +
       '<div class="landhinweis" id="landhinweis"></div>' +
       '<div class="erg" id="erg"></div>' +
@@ -1309,6 +1318,12 @@
         const tg = $("ektag");
         if (tg) { tg.innerHTML = ekTagHtml(); const rb = $("ekReset"); if (rb) rb.onclick = ekReset; }
       };
+      const basisSync = () => {
+        if ($("netto")) $("netto").checked = !!S.ekNetto;
+        root.querySelectorAll("[data-ekbasis]").forEach((b) => {
+          b.classList.toggle("an", (b.getAttribute("data-ekbasis") === "netto") === !!S.ekNetto);
+        });
+      };
       const ekReset = () => {
         const acc = S.d && S.d.eigener_ek && S.d.eigener_ek.eingabe > 0 ? S.d.eigener_ek : null;
         if (!acc) return;
@@ -1317,7 +1332,7 @@
         S.ekNettoAuto = !acc.eingabe_brutto && !(S.d && S.d.ek_netto);
         S.ekQuelle = acc.quelle || "account";
         ek.value = String(S.ek).replace(".", ",");
-        if ($("netto")) $("netto").checked = S.ekNetto;
+        basisSync();
         merkeEk();
         rechnen();
         ekTagUpd();
@@ -1330,13 +1345,18 @@
         if (S.ekNettoAuto) {
           S.ekNetto = !!(S.d && S.d.ek_netto);
           S.ekNettoAuto = false;
-          if ($("netto")) $("netto").checked = S.ekNetto;
+          basisSync();
         }
         rechnen(); merkeEk(); ekTagUpd();
       };
       $("vk").oninput = () => { S.vk[S.mk] = num($("vk").value); rechnen(); };
       $("menge").oninput = () => { const v = num($("menge").value); S.menge = v && v > 0 ? Math.floor(v) : 1; rechnen(); merkeEk(); };
-      $("netto").onchange = (e) => { S.ekNetto = e.target.checked; S.ekNettoAuto = false; rechnen(); merkeEk(); ekTagUpd(); };
+      $("netto").onchange = (e) => { S.ekNetto = e.target.checked; S.ekNettoAuto = false; basisSync(); rechnen(); merkeEk(); ekTagUpd(); };
+      root.querySelectorAll("[data-ekbasis]").forEach((b) => b.onclick = () => {
+        S.ekNetto = b.getAttribute("data-ekbasis") === "netto";
+        S.ekNettoAuto = false;
+        basisSync(); rechnen(); merkeEk(); ekTagUpd();
+      });
       $("url").oninput = (e) => { S.url = e.target.value.trim(); rechnen(); merkeEk(); };
       if ($("bestellnr")) $("bestellnr").oninput = (e) => { S.kauf.nr = e.target.value; };
       if ($("mkEditBtn")) $("mkEditBtn").onclick = () => {
@@ -1392,6 +1412,17 @@
    * Gleiche Felder und derselbe Aufruf wie im Popup (popup.js saveInner): Bestellt bei, Bestellnr., SKU,
    * Zustand einer neuen SKU -> POST /api/purchases. Die SKU-Liste kommt aus /api/ext/skus. */
   const AUFSCHLAG_STD = 30;                          // wie state.markup im Popup
+  function mkInfoZeileHtml() {
+    const mkNum = Number(S.markup != null ? S.markup : 30);
+    const mkTxt = String(mkNum).replace(".", ",");
+    const bbDe = Number(((S.d && S.d.maerkte && S.d.maerkte.de) || {}).buybox || 0) || null;
+    const vkDeEin = (S.vk && Number(S.vk.de) > 0) ? Number(S.vk.de) : null;
+    const basis = vkDeEin || bbDe;
+    if (!basis) return 'DE ohne Buy Box – <b>VK eintragen (+' + esc(mkTxt) + ' %), sonst leer</b>';
+    const ziel = Math.round(basis * (1 + Math.max(mkNum, 0) / 100) * 100) / 100;
+    const istEig = !bbDe || (vkDeEin != null && Math.abs(vkDeEin - bbDe) >= 0.02);
+    return 'Auto-Listing DE: <b>' + eur(ziel) + '</b> <span class="mkm">(' + (istEig ? 'Dein VK' : 'Buy Box') + ' +' + esc(mkTxt) + ' %)</span>';
+  }
   function kaufFelder() {
     const abo = !(S.d && S.d.abo === false);
     const k = S.kauf;
@@ -1415,14 +1446,6 @@
     }
     const neu = k.d && k.sku === "__neu__";
     const aktChan = k.chan || (S.kanal === "fbm" ? "FBM" : "FBA");
-    const mkTxt = String(S.markup != null ? S.markup : 30).replace(".", ",");
-    const bbDe = Number(((S.d && S.d.maerkte && S.d.maerkte.de) || {}).buybox || 0) || null;
-    const vkDeEin = (S.vk && Number(S.vk.de) > 0) ? Number(S.vk.de) : null;
-    const mkInfoHtml = bbDe
-      ? 'Auto-Listing: <b>Buy Box + ' + esc(mkTxt) + ' %</b>'
-      : (vkDeEin
-        ? 'DE ohne Buy Box → Auto-Listing: <b>Dein VK (' + eur(vkDeEin) + ') + ' + esc(mkTxt) + ' %</b>'
-        : 'DE ohne Buy Box – <b>VK eintragen (+' + esc(mkTxt) + ' %), sonst leer</b>');
     return '<div class="kaufgrid">' +
       '<label>Bestellt bei<input id="url" type="url" placeholder="Link zum Einkauf (Shop/Bestellung)" value="' + esc(S.url || "") + '"></label>' +
       '<label>Bestellnr.<input id="bestellnr" type="text" placeholder="optional" value="' + esc(k.nr || "") + '"></label>' +
@@ -1432,7 +1455,7 @@
             '<option value="FBA"' + (aktChan !== "FBM" ? " selected" : "") + ">FBA (Amazon)</option>" +
             '<option value="FBM"' + (aktChan === "FBM" ? " selected" : "") + ">FBM (Eigenversand)</option>" +
           "</select></label>" : "") +
-        '<div class="mkzeile voll"><span>' + mkInfoHtml + '</span><button type="button" class="mkedit" id="mkEditBtn">' + SVG_GEAR + 'Aufschlag</button></div>' +
+        '<div class="mkzeile voll"><span id="mkInfo">' + mkInfoZeileHtml() + '</span><button type="button" class="mkedit" id="mkEditBtn">' + SVG_GEAR + 'Aufschlag</button></div>' +
         (hinweis ? '<div class="skunote voll">' + esc(hinweis) + "</div>" : "") : "") +
       "</div>";
   }
@@ -1462,12 +1485,11 @@
     const wahl = S.kauf.sku === "__neu__"
       ? { new_sku: true, condition: S.kauf.cond || "new_new", list_channel: listCh, announce: listCh !== "FBM" }
       : (S.kauf.sku ? { sku: S.kauf.sku } : {});
-    // 2.0.1: Ein einziges VK-Feld. Bei vorhandener Buy Box DE bleibt Rechner-VK reine Kalkulation (Preisschutz).
-    // Nur wenn DE keine Buy Box hat, gilt der eigene VK-Input + Aufschlag (%) beim Listen.
-    const bbDe = Number(((S.d && S.d.maerkte && S.d.maerkte.de) || {}).buybox || 0) || null;
-    const eigenVkDe = (!bbDe && S.vk && Number(S.vk.de) > 0) ? Number(S.vk.de) : null;
-    const vkPart = eigenVkDe
-      ? { sell_price: eigenVkDe, sell_price_manual: true, markup: S.markup != null ? S.markup : 30 }
+    // 2.0.2: Aktueller eingetragener oder voreingetragener VK DE + Aufschlag (%) gilt für DE
+    // (überschreibt auch bei bestehender SKU sauber den Preis auf Amazon, Mindestpreis-Schutz bleibt aktiv).
+    const vkDe = (S.vk && Number(S.vk.de) > 0) ? Number(S.vk.de) : null;
+    const vkPart = vkDe
+      ? { sell_price: vkDe, sell_price_plus_markup: true, sell_price_manual: false, markup: S.markup != null ? S.markup : 30 }
       : { sell_price: null, sell_price_manual: false, markup: S.markup != null ? S.markup : 30 };
     const r = await api("/api/purchases", "POST", Object.assign({
       asin: S.asin, title: k.titel, image: k.bild, source: shop, source_url: url, cost: S.ek, quantity: S.menge || 1,
@@ -1616,14 +1638,26 @@
         (!e.exakt && S.d.exakt_abruf ? '<div class="k voll"><i>Gebühren für diesen VK werden bei Amazon abgefragt …</i></div>' : "");
       if (erg) {
         erg.className = "erg" + (e.gewinn == null ? "" : e.gewinn >= 0 ? " erg-pos" : " erg-neg");
+        const gTxt = e.gewinn != null ? (e.gewinn > 0 ? "+" : "") + eur(e.gewinn) : "EK eintragen";
+        const gCls = e.gewinn == null ? "mut" : e.gewinn >= 0 ? "pos" : "neg";
+        const pCls = e.gewinn == null ? "" : e.gewinn >= 0 ? " pos" : " neg";
         erg.innerHTML = gebHinweis +
-        '<div class="k gross erg-haupt"><i>Gewinn / Stück</i><b class="' + (e.gewinn == null ? "" : e.gewinn >= 0 ? "pos" : "neg") + '">' + eur(e.gewinn) + "</b></div>" +
-        '<div class="k gross"><i>ROI · Marge</i><b>' + pct(e.roi) + " · " + pct(e.marge) + "</b></div>" +
-        '<div class="k"><i>Max-EK' + (S.ekNetto ? " netto" : "") + ' (' + S.ziel + ' % ROI)</i><b>' + eur(e.maxEk) + "</b></div>" +
-        '<div class="k"><i>Break-even VK</i><b>' + eur(e.breakEvenVk) + "</b></div>" +
-        (e.menge > 1 ? '<div class="k voll erg-gesamt"><i>Gesamt ' + e.menge + " Stück · Einsatz " + eur(e.einsatz) + '</i><b class="' +
-          (e.gesamt >= 0 ? "pos" : "neg") + '">' + eur(e.gesamt) + "</b></div>" : "");
+          '<div class="erg-top">' +
+            '<div class="k erg-haupt"><i>Gewinn / Stück</i><b class="' + gCls + '">' + gTxt + "</b></div>" +
+            '<div class="erg-pills">' +
+              '<span class="erg-pill' + pCls + '"><i>ROI</i><b>' + pct(e.roi) + "</b></span>" +
+              '<span class="erg-pill' + pCls + '"><i>Marge</i><b>' + pct(e.marge) + "</b></span>" +
+            "</div>" +
+          "</div>" +
+          '<div class="erg-sub">' +
+            '<div class="k"><i>Max-EK' + (S.ekNetto ? " netto" : "") + ' (' + S.ziel + ' % ROI)</i><b>' + eur(e.maxEk) + "</b></div>" +
+            '<div class="k"><i>Break-even VK</i><b>' + eur(e.breakEvenVk) + "</b></div>" +
+          "</div>" +
+          (e.menge > 1 ? '<div class="k voll erg-gesamt"><i>Gesamt ' + e.menge + " Stück · Einsatz " + eur(e.einsatz) + '</i><b class="' +
+            (e.gesamt >= 0 ? "pos" : "neg") + '">' + (e.gesamt > 0 ? "+" : "") + eur(e.gesamt) + "</b></div>" : "");
       }
+      const mki = root.getElementById("mkInfo");
+      if (mki) mki.innerHTML = mkInfoZeileHtml();
       const ekBrutto = e.ekNetto != null ? (S.ekNetto ? e.ekNetto : e.ekNetto * (1 + (S.d.ek_ust || 19) / 100)) : null;
       const vstEk = ekBrutto != null ? ekBrutto - e.ekNetto : 0;
       const vstGeb = e.vorsteuerGebuehren ? e.gebuehrUst : 0;
@@ -2061,11 +2095,11 @@
       --chrome2: #1c1a17;
       --tinte: #f4efe6;
       --leise: #c4bcb0;
-      --linie: #2e2a25;
-      --zeile: #26221c;
-      --rand: #6b6459;
-      --rand-h: #8c8476;
-      --feld: #24211d;
+      --linie: #2d2924;
+      --zeile: #24211c;
+      --rand: #3f3a32;
+      --rand-h: #5e574c;
+      --feld: #1f1d19;
       --heller: #26221c;
       --akzent: #e6d5b8;
       --akzent-h: #161513;
@@ -2073,13 +2107,13 @@
       --akzent-bd: #3d362c;
       --cta: #ede6d8;
       --cta-h: #161513;
-      --plus: #52c48a;
-      --plus-ink: #d9b67e;
-      --plus-bg: #152b20;
-      --plus-bd: #244735;
-      --minus: #f27b74;
-      --minus-bg: #331918;
-      --minus-bd: #542725;
+      --plus: #34d399;
+      --plus-ink: #4ade80;
+      --plus-bg: rgba(52, 211, 153, .08);
+      --plus-bd: rgba(52, 211, 153, .28);
+      --minus: #f87171;
+      --minus-bg: rgba(248, 113, 113, .09);
+      --minus-bd: rgba(248, 113, 113, .28);
       --warn: #e5a94c;
       --warn-bg: #302413;
       --warn-bd: #4f3b1a;
@@ -2234,19 +2268,30 @@
   .fk small a { color: var(--akzent); }
   .fk .mut { font-size: 11px; }
   .ein { display: grid; grid-template-columns: 1.15fr 1.15fr .62fr; gap: 7px; margin-bottom: 8px; }
-  .ein label, .url { display: flex; flex-direction: column; font-size: 10.5px; font-weight: 600; color: var(--leise); gap: 4px; }
-  input { font-size: 13.5px; font-weight: 600; border: 1px solid var(--rand); border-radius: 8px; padding: 6px 9px; width: 100%; background: var(--feld); color: var(--tinte);
-          font-variant-numeric: tabular-nums; box-shadow: inset 0 1px 2px rgba(22,21,19,.04); transition: border-color .15s ease, box-shadow .15s ease; }
-  input::placeholder { color: #8c8476; font-weight: 400; }
+  .ein label, .url { display: flex; flex-direction: column; font-size: 10.5px; font-weight: 600; color: var(--leise); gap: 4px; min-width: 0; }
+  .ein input { height: 36px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13.5px; font-weight: 600; border: 1px solid var(--rand); border-radius: 9px; padding: 0 9px; width: 100%; background: var(--feld); color: var(--tinte);
+               font-variant-numeric: tabular-nums; transition: border-color .15s var(--ease-out), box-shadow .15s var(--ease-out); }
+  input { font-size: 13px; font-weight: 600; border: 1px solid var(--rand); border-radius: 9px; padding: 6px 9px; width: 100%; background: var(--feld); color: var(--tinte);
+          font-variant-numeric: tabular-nums; transition: border-color .15s var(--ease-out), box-shadow .15s var(--ease-out); }
+  input::placeholder { color: #8c8476; font-weight: 400; font-family: "Plus Jakarta Sans", -apple-system, sans-serif; }
   input:hover { border-color: var(--rand-h); }
-  input:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(22,21,19,.16); }
+  input:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--akzent) 20%, transparent); }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-  .opt { display: flex; gap: 6px 8px; align-items: center; font-size: 11px; color: var(--tinte); margin-bottom: 8px; flex-wrap: wrap; }
-  .opt label { display: flex; align-items: center; gap: 4px; font-weight: 500; color: var(--leise); }
-  .opt input[type=checkbox] { width: 14px; height: 14px; margin: 0; accent-color: var(--akzent); box-shadow: none; cursor: pointer; }
-  .opt input:not([type]) { width: 52px; padding: 4px 6px; font-size: 12px; }
-  .opt .seg button { padding: 3px 9px; }
-  .lz { display: flex; justify-content: space-between; align-items: center; gap: 4px; color: var(--leise); }
+  .opt { display: flex; flex-direction: column; gap: 6px; margin-bottom: 9px; }
+  .opt-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .opt-l { display: inline-flex; align-items: center; gap: 5px; }
+  .opt-params { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .pbox { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px; border-radius: 9px;
+          background: var(--flaeche); border: 1px solid var(--linie); color: var(--leise); font-size: 11px; font-weight: 600;
+          transition: border-color .15s var(--ease-out), background-color .15s var(--ease-out); }
+  .pbox:focus-within { border-color: var(--akzent); background: var(--feld); }
+  .pbox span { white-space: nowrap; }
+  .pbox input { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important;
+                height: 100%; width: 100%; min-width: 0; text-align: right; font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 12.5px; font-weight: 600; color: var(--tinte); }
+  .pbox i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--leise); flex: 0 0 auto; }
+  .opt .seg button { padding: 4px 10px; }
+  .lz { display: flex; justify-content: space-between; align-items: center; gap: 4px; color: var(--leise); min-height: 18px; line-height: 1; }
   .ektag { display: inline-flex; align-items: center; border: 1px solid var(--linie); background: var(--flaeche); color: var(--leise);
            border-radius: 5px; padding: 0 5px; font-size: 9px; font-weight: 600; line-height: 15px; white-space: nowrap; }
   .ektag.ok { color: var(--plus-ink); background: var(--plus-bg); border-color: var(--plus-bd); }
@@ -2273,15 +2318,17 @@
   .kaufgrid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 7px; margin-bottom: 8px; }
   .kaufgrid label { display: flex; flex-direction: column; font-size: 10.5px; font-weight: 600; color: var(--leise); gap: 3px; min-width: 0; }
   .kaufgrid .voll { grid-column: 1 / -1; }
-  .kaufgrid input, select { font-size: 11.5px; font-weight: 500; padding: 6px 8px; border: 1px solid var(--rand); border-radius: 8px; width: 100%;
+  .kaufgrid input, select { height: 34px; font-size: 11.5px; font-weight: 500; padding: 0 9px; border: 1px solid var(--rand); border-radius: 9px; width: 100%;
                             background: var(--feld); color: var(--tinte); font-family: inherit; }
-  select { font-weight: 600; color-scheme: light; }
-  select:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(22,21,19,.16); }
+  select { font-weight: 600; color-scheme: light dark; }
+  select:hover { border-color: var(--rand-h); }
+  select:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--akzent) 20%, transparent); }
   .skunote { font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-bd); border-radius: 8px; padding: 6px 8px; line-height: 1.35; }
-  .mkzeile { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 7px; font-size: 10.5px; color: var(--leise); }
-  .mkzeile b { color: var(--tinte); font-weight: 700; }
-  .mkedit { border: 1px solid var(--akzent-bd); background: var(--papier); color: var(--akzent); border-radius: 5px; padding: 2px 7px; font-size: 10px; font-weight: 600; cursor: pointer; }
-  .mkedit:hover { background: var(--akzent-bg); border-color: var(--akzent); }
+  .mkzeile { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 9px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 9px; font-size: 11px; color: var(--leise); }
+  .mkzeile b { color: var(--tinte); font-weight: 700; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .mkzeile .mkm { font-size: 10.5px; color: var(--leise); }
+  .mkedit { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--linie); background: var(--papier); color: var(--tinte); border-radius: 6px; padding: 3px 8px; font-size: 10.5px; font-weight: 600; cursor: pointer; flex: 0 0 auto; }
+  .mkedit:hover { background: var(--akzent-bg); border-color: var(--rand-h); }
   .einst-blk { padding: 8px 9px; margin-bottom: 8px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; }
   .einst-blk > b { display: block; font-size: 11px; color: var(--tinte); margin-bottom: 5px; }
   .mkrow { margin: 0 0 4px !important; gap: 6px !important; }
@@ -2306,24 +2353,37 @@
   .einst .er input:not([type]) { width: 64px; padding: 4px 7px; font-size: 11.5px; margin-left: auto; }
   .einst .mut { display: block; line-height: 1.45; margin: 6px 0 2px; }
 
-  /* Ergebnis-Hero: klar hierarchische Status-Karte mit Indigo/Emerald/Crimson-Akzent */
-  .erg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; background: var(--flaeche); border: 1px solid var(--linie);
-         border-left: 4px solid var(--akzent); border-radius: 9px; padding: 10px 12px; margin: 0; transition: background-color .18s ease, border-color .18s ease; }
-  .erg.erg-pos { background: var(--plus-bg); border-color: var(--plus-bd); border-left: 4px solid var(--plus); }
-  .erg.erg-neg { background: var(--minus-bg); border-color: var(--minus-bd); border-left: 4px solid var(--minus); }
+  /* Ergebnis-Hero: ruhige Atelier-Karte mit klarem Gewinn-Fokus & ROI/Marge-Pills */
+  .erg { display: flex; flex-direction: column; gap: 9px; background: var(--flaeche); border: 1px solid var(--linie);
+         border-left: 3.5px solid var(--akzent); border-radius: 10px; padding: 11px 12px; margin: 0;
+         transition: background-color .18s var(--ease-out), border-color .18s var(--ease-out); }
+  .erg.erg-pos { background: var(--plus-bg); border-color: var(--plus-bd); border-left-color: var(--plus); }
+  .erg.erg-neg { background: var(--minus-bg); border-color: var(--minus-bd); border-left-color: var(--minus); }
   .erg:empty { display: none; }
+  .erg-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .erg-pills { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .erg-pill { display: inline-flex; flex-direction: column; align-items: flex-end; padding: 4px 8px; border-radius: 7px;
+              background: color-mix(in srgb, var(--papier) 75%, transparent); border: 1px solid var(--linie); line-height: 1.15; }
+  .erg-pill.pos { border-color: var(--plus-bd); }
+  .erg-pill.neg { border-color: var(--minus-bd); }
+  .erg-pill i { font-style: normal; font-size: 9.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--leise); }
+  .erg-pill b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 700; color: var(--tinte); margin-top: 1px; }
+  .erg-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; border-top: 1px solid var(--linie); }
+  .erg.erg-pos .erg-sub { border-top-color: var(--plus-bd); }
+  .erg.erg-neg .erg-sub { border-top-color: var(--minus-bd); }
   .erg .k { padding: 0; box-shadow: none; background: transparent; }
-  .erg .k i { font-size: 11px; font-weight: 600; color: var(--leise); margin-bottom: 2px; }
-  .erg .k b { font-size: 13px; color: var(--tinte); }
-  .erg .k.gross { padding-bottom: 6px; border-bottom: 1px solid var(--linie); }
-  .erg .k.gross b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
-  .erg .k.erg-haupt b { font-size: 22px; font-weight: 800; letter-spacing: -.025em; line-height: 1.08; }
+  .erg .k i { font-size: 10.5px; font-weight: 600; color: var(--leise); margin-bottom: 2px; }
+  .erg .k b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--tinte); }
+  .erg .k.erg-haupt i { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .erg .k.erg-haupt b { font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
   .erg .k.erg-haupt b.pos { color: var(--plus-ink); }
-  .erg .k.voll { grid-column: 1 / -1; padding-bottom: 3px; }
-  .erg .k.erg-gesamt { border-top: 1px solid var(--linie); padding-top: 6px; padding-bottom: 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .erg .k.erg-haupt b.neg { color: var(--minus); }
+  .erg .k.erg-haupt b.mut { font-size: 15px; font-weight: 650; color: var(--leise); }
+  .erg .k.voll { width: 100%; }
+  .erg .k.erg-gesamt { border-top: 1px solid var(--linie); padding-top: 7px; display: flex; justify-content: space-between; align-items: baseline; }
   .erg .k.erg-gesamt i { margin: 0; }
   .erg .k.voll i { font-size: 11px; line-height: 1.35; }
-  .erg > .neg { grid-column: 1 / -1; font-size: 12px; font-weight: 600; }
+  .erg > .neg { font-size: 12px; font-weight: 600; }
   .kauf { width: 100%; background: var(--cta); color: #fff; border: 1px solid var(--cta);
           border-radius: 9px; padding: 10px 12px; font-size: 13px; font-weight: 650; cursor: pointer;
           box-shadow: 0 2px 6px rgba(22,21,19,.22); transition: background-color .15s var(--ease-out), transform .12s var(--ease-out); }
