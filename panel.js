@@ -1644,7 +1644,7 @@
         erg.innerHTML = gebHinweis +
           '<div class="erg-top">' +
             '<div class="k erg-haupt"><i>Gewinn / Stück</i><b class="' + gCls + '">' + gTxt + "</b></div>" +
-            '<div class="erg-pills">' +
+            '<div class="erg-pills" aria-label="ROI · Marge">' +
               '<span class="erg-pill' + pCls + '"><i>ROI</i><b>' + pct(e.roi) + "</b></span>" +
               '<span class="erg-pill' + pCls + '"><i>Marge</i><b>' + pct(e.marge) + "</b></span>" +
             "</div>" +

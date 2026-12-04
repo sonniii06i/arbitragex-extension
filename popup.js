@@ -912,7 +912,7 @@ function profitRechnen() {
       t.innerHTML =
         '<div class="pp-top">' +
           '<div class="pp-t gross"><i>Gewinn / Stück</i><b class="' + gCls + '">' + gTxt + "</b></div>" +
-          '<div class="pp-pills">' +
+          '<div class="pp-pills" aria-label="ROI · Marge">' +
             '<span class="pp-pill' + pCls + '"><i>ROI</i><b>' + (sel.gewinn != null ? pct(sel.roi) : "—") + "</b></span>" +
             '<span class="pp-pill' + pCls + '"><i>Marge</i><b>' + (sel.gewinn != null ? pct(sel.marge) : "—") + "</b></span>" +
           "</div>" +
