@@ -263,30 +263,35 @@ body.mit-produkt .axx-body { max-height: 556px; padding-top: 12px; }
 .pp-hinweis { font-size: 11.5px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-bd); border-radius: 8px; padding: 6px 9px; margin-top: 7px; line-height: 1.4; }
 .pp-hinweis:empty { display: none; }
 
-/* Ergebnis-Hero: ruhige Atelier-Karte mit klarem Gewinn-Fokus & ROI/Marge-Pills */
+/* Ergebnis-Hero: ruhige Atelier-Karte mit klarem Gewinn-Fokus & offenen ROI/Marge-Spalten */
 .pp-tiles {
-  display: flex; flex-direction: column; gap: 9px;
-  background: var(--surface); border: 1px solid var(--line); border-left: 3.5px solid var(--brand);
-  border-radius: 10px; padding: 11px 12px; margin: 8px 0 0;
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: inset 3.5px 0 0 var(--brand);
+  border-radius: 11px; padding: 12px 13px 12px 15px; margin: 8px 0 0; overflow: hidden;
 }
-.pp-tiles:has(.pp-pos) { background: var(--pos-bg); border-color: var(--pos-bd); border-left-color: var(--pos); }
-.pp-tiles:has(.pp-t.gross .pp-neg) { background: var(--neg-bg); border-color: var(--neg-bd); border-left-color: var(--neg); }
-.pp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
-.pp-pills { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
-.pp-pill { display: inline-flex; flex-direction: column; align-items: flex-end; padding: 4px 8px; border-radius: 7px;
-           background: color-mix(in srgb, var(--surface) 75%, transparent); border: 1px solid var(--line); line-height: 1.15; }
-.pp-pill.pos { border-color: var(--pos-bd); }
-.pp-pill.neg { border-color: var(--neg-bd); }
-.pp-pill i { font-style: normal; font-size: 9.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-.pp-pill b { font: 700 12px "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); margin-top: 1px; }
-.pp-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.pp-tiles:has(.pp-pos) { background: var(--pos-bg); border-color: var(--pos-bd); box-shadow: inset 3.5px 0 0 var(--pos); }
+.pp-tiles:has(.pp-t.gross .pp-neg) { background: var(--neg-bg); border-color: var(--neg-bd); box-shadow: inset 3.5px 0 0 var(--neg); }
+.pp-top { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; }
+.pp-pills { display: flex; align-items: stretch; gap: 0; flex: 0 0 auto; }
+.pp-pill { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+           padding: 0 0 0 12px; margin-left: 12px; min-width: 72px; border-radius: 0;
+           background: transparent; border: 0; border-left: 1px solid var(--line); line-height: 1.1; }
+.pp-pill:first-child { margin-left: 0; }
+.pp-pill.pos { border-left-color: var(--pos-bd); }
+.pp-pill.neg { border-left-color: var(--neg-bd); }
+.pp-pill i { font-style: normal; font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 4px; }
+.pp-pill b { font: 800 18px/1.05 "Plus Jakarta Sans", -apple-system, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.pp-pill.neg b { color: var(--neg); }
+.pp-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 9px; border-top: 1px solid var(--line); }
 .pp-tiles:has(.pp-pos) .pp-sub { border-top-color: var(--pos-bd); }
 .pp-tiles:has(.pp-t.gross .pp-neg) .pp-sub { border-top-color: var(--neg-bd); }
 .pp-t { background: none; border: 0; padding: 0; border-radius: 0; text-align: left; }
 .pp-t i { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
-.pp-t b { font: 700 13px "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); }
-.pp-t.gross i { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
-.pp-t.gross b { font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.pp-t b { font: 700 13.5px "IBM Plex Mono", ui-monospace, monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pp-t.gross { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.pp-t.gross i { font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; line-height: 1.1; }
+.pp-t.gross b { font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; white-space: nowrap; }
 .pp-t.gross b.pp-pos { color: var(--pos-ink); }
 .pp-t.gross b.pp-neg { color: var(--neg); }
 .pp-t.gross b.pp-mut { font-size: 15px; font-weight: 650; color: var(--muted); }

@@ -2353,29 +2353,33 @@
   .einst .er input:not([type]) { width: 64px; padding: 4px 7px; font-size: 11.5px; margin-left: auto; }
   .einst .mut { display: block; line-height: 1.45; margin: 6px 0 2px; }
 
-  /* Ergebnis-Hero: ruhige Atelier-Karte mit klarem Gewinn-Fokus & ROI/Marge-Pills */
-  .erg { display: flex; flex-direction: column; gap: 9px; background: var(--flaeche); border: 1px solid var(--linie);
-         border-left: 3.5px solid var(--akzent); border-radius: 10px; padding: 11px 12px; margin: 0;
+  /* Ergebnis-Hero: ruhige Atelier-Karte mit klarem Gewinn-Fokus & offenen ROI/Marge-Spalten */
+  .erg { display: flex; flex-direction: column; gap: 10px; background: var(--flaeche); border: 1px solid var(--linie);
+         box-shadow: inset 3.5px 0 0 var(--akzent); border-radius: 11px; padding: 12px 13px 12px 15px; margin: 0; overflow: hidden;
          transition: background-color .18s var(--ease-out), border-color .18s var(--ease-out); }
-  .erg.erg-pos { background: var(--plus-bg); border-color: var(--plus-bd); border-left-color: var(--plus); }
-  .erg.erg-neg { background: var(--minus-bg); border-color: var(--minus-bd); border-left-color: var(--minus); }
+  .erg.erg-pos { background: var(--plus-bg); border-color: var(--plus-bd); box-shadow: inset 3.5px 0 0 var(--plus); }
+  .erg.erg-neg { background: var(--minus-bg); border-color: var(--minus-bd); box-shadow: inset 3.5px 0 0 var(--minus); }
   .erg:empty { display: none; }
-  .erg-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
-  .erg-pills { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
-  .erg-pill { display: inline-flex; flex-direction: column; align-items: flex-end; padding: 4px 8px; border-radius: 7px;
-              background: color-mix(in srgb, var(--papier) 75%, transparent); border: 1px solid var(--linie); line-height: 1.15; }
-  .erg-pill.pos { border-color: var(--plus-bd); }
-  .erg-pill.neg { border-color: var(--minus-bd); }
-  .erg-pill i { font-style: normal; font-size: 9.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--leise); }
-  .erg-pill b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 700; color: var(--tinte); margin-top: 1px; }
-  .erg-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; border-top: 1px solid var(--linie); }
+  .erg-top { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; }
+  .erg-pills { display: flex; align-items: stretch; gap: 0; flex: 0 0 auto; }
+  .erg-pill { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+              padding: 0 0 0 12px; margin-left: 12px; min-width: 68px; border-radius: 0;
+              background: transparent; border: 0; border-left: 1px solid var(--linie); line-height: 1.1; }
+  .erg-pill:first-child { margin-left: 0; }
+  .erg-pill.pos { border-left-color: var(--plus-bd); }
+  .erg-pill.neg { border-left-color: var(--minus-bd); }
+  .erg-pill i { font-style: normal; font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--leise); margin-bottom: 4px; }
+  .erg-pill b { font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--tinte); white-space: nowrap; }
+  .erg-pill.neg b { color: var(--minus); }
+  .erg-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 9px; border-top: 1px solid var(--linie); }
   .erg.erg-pos .erg-sub { border-top-color: var(--plus-bd); }
   .erg.erg-neg .erg-sub { border-top-color: var(--minus-bd); }
   .erg .k { padding: 0; box-shadow: none; background: transparent; }
   .erg .k i { font-size: 10.5px; font-weight: 600; color: var(--leise); margin-bottom: 2px; }
-  .erg .k b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--tinte); }
-  .erg .k.erg-haupt i { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
-  .erg .k.erg-haupt b { font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+  .erg .k b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13.5px; font-weight: 700; color: var(--tinte); font-variant-numeric: tabular-nums; }
+  .erg .k.erg-haupt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .erg .k.erg-haupt i { font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; line-height: 1.1; }
+  .erg .k.erg-haupt b { font-family: "Plus Jakarta Sans", -apple-system, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; white-space: nowrap; }
   .erg .k.erg-haupt b.pos { color: var(--plus-ink); }
   .erg .k.erg-haupt b.neg { color: var(--minus); }
   .erg .k.erg-haupt b.mut { font-size: 15px; font-weight: 650; color: var(--leise); }
